@@ -201,6 +201,7 @@
     var GD_SO_CHO_GAN = '';
     var XAC_NHAN = '';
     var TIMER_TOAST = null;
+    var DANG_GHI = {}; // lệnh ghi đang chờ máy chủ: chặn bấm lặp (Apps Script trả lời mất vài giây)
 
     function $(id) { return document.getElementById(id); }
     function dat(id, html) { var el = $(id); if (el) el.innerHTML = html; }
@@ -280,6 +281,11 @@
       var gui = {}; Object.keys(payload).forEach(function (k) { if (k !== '_thuLai' && k !== '_cuStr') gui[k] = payload[k]; });
       var khoaCache = gui.lenh + (Object.keys(gui).length > 1 ? JSON.stringify(gui) : '');
       var laDoc = AT_CHI_DOC_CACHE.indexOf(gui.lenh) >= 0;
+      if (!laDoc) {
+        if (DANG_GHI[gui.lenh]) { hienThongBaoNgan('Đang lưu, chờ chút…'); return; }
+        DANG_GHI[gui.lenh] = true;
+      }
+      var xongGhi = function () { if (!laDoc) delete DANG_GHI[gui.lenh]; };
       var cuStr = payload._cuStr || '';
       if (laDoc && !payload._thuLai) {
         var cu = docCache(khoaCache);
@@ -291,7 +297,7 @@
       return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(gui) })
         .then(function (r) { return r.json(); })
         .then(function (kq) {
-          doiDangTai(-1);
+          doiDangTai(-1); xongGhi();
           if (!kq || !kq.ok) {
             var loi = (kq && (kq.thong_bao || kq.loi)) || 'Lỗi không xác định';
             if (/khóa API/i.test(loi)) hienKhungKhoa();
@@ -307,7 +313,7 @@
           cb(kq, false);
         })
         .catch(function (err) {
-          doiDangTai(-1);
+          doiDangTai(-1); xongGhi();
           if (laDoc && !payload._thuLai) {
             payload._thuLai = true;
             setTimeout(function () { goiApi(payload, cb, loiCb); }, 1500);
