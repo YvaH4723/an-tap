@@ -449,6 +449,16 @@
         + '<div class="thanh"><i class="' + (lop || '') + '" style="width:' + pk + '%"></i></div>'
         + '<div class="hang-nhan" style="margin-top:8px"><span>Đạm ' + so1(da.protein) + ' / ' + mt.protein + 'g</span><span>' + da.so_mon + ' món</span></div>'
         + '<div class="thanh"><i class="' + (da.protein >= mt.protein_san ? 'ok' : '') + '" style="width:' + pp + '%"></i></div></div>';
+      var sk = kq.suc_khoe;
+      if (sk) {
+        var nghin = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+        var phan = [];
+        if (sk.buoc != null) phan.push(nghin(sk.buoc) + ' bước');
+        if (sk.kcal_hoat_dong != null) phan.push('+' + nghin(sk.kcal_hoat_dong) + ' kcal vận động');
+        if (sk.ngu_phut != null) phan.push('ngủ ' + Math.floor(sk.ngu_phut / 60) + 'g' + (sk.ngu_phut % 60 < 10 ? '0' : '') + (sk.ngu_phut % 60));
+        if (sk.nhip_nghi != null) phan.push('nhịp nghỉ ' + sk.nhip_nghi);
+        if (phan.length) html += '<div id="an-suc-khoe" class="sub" style="margin:-4px 0 12px;text-align:center">⌚ ' + h(phan.join(' · ')) + '</div>';
+      }
       var conAn = Number(so.an_hom_nay) || 0, quy = Number(so.quy_nguoi_yeu_con) || 0;
       html += '<div class="kpi-hang"><div class="kpi"><div class="nhan">' + (kq.ngay !== kq.hom_nay ? 'Tiền ăn Sổ (hôm nay)' : 'Tiền ăn Sổ hôm nay còn') + '</div>'
         + '<div class="so ' + (conAn < 0 ? 'over' : '') + '">' + tien(conAn) + '</div></div>'
