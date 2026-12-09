@@ -326,6 +326,8 @@
       KHOA_API = v; ghiKhoa(v); $('khung-khoa').classList.add('hidden'); taiTabHienTai();
     }
 
+    function taoMaGui() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
     // Lệnh đọc: vẽ ngay bản lưu tạm rồi chỉ vẽ lại khi số liệu máy chủ khác. Lệnh ghi: thành công thì xóa at_cache_*.
     function goiApi(payload, cb, loiCb) {
       if (!KHOA_API) { hienKhungKhoa(); if (loiCb) loiCb(); return; }
@@ -440,6 +442,7 @@
 
     /* ================= Tab Ăn ================= */
     var AN_KQ = null;
+    var TI_LE_KCAL_VAN_DONG = 0.5; // ponytail: hằng số cố định; chuyển vào Cài đặt nếu muốn chỉnh trên điện thoại
     var KHOAN_SO_DANG_GAN = null;
 
     function taiTabAn() {
@@ -461,13 +464,18 @@
         html += '<div class="card"><h3>Chưa khởi tạo Ăn &amp; Tập</h3><div class="sub">Tạo 4 trang MonAn, AnUong, TapLuyen, CanNang trên Sheet và nạp 16 món mẫu.</div>'
           + '<button id="an-banner-khoi-tao" class="primary full" style="margin-top:10px" type="button" onclick="khoiTao()">Khởi tạo 4 trang &amp; nạp 16 món mẫu</button></div>';
       }
+      // Cộng một phần kcal vận động Apple Health vào mục tiêu ngày (đồng hồ thường ước cao, mục tiêu gốc đã là mức giảm cân).
+      var kcalDot = kq.suc_khoe && kq.suc_khoe.kcal_hoat_dong != null ? Number(kq.suc_khoe.kcal_hoat_dong) || 0 : 0;
+      var thuong = Math.round(kcalDot * TI_LE_KCAL_VAN_DONG);
+      if (thuong) mt = Object.assign({}, mt, { kcal: mt.kcal + thuong, kcal_min: mt.kcal_min + thuong, kcal_max: mt.kcal_max + thuong });
       var trangThai, lop = '';
-      if (da.kcal < mt.kcal_min) trangThai = 'Còn ' + (mt.kcal - da.kcal) + ' kcal tới mục tiêu (vùng xanh ' + mt.kcal_min + '–' + mt.kcal_max + ')';
+      if (da.kcal < mt.kcal_min) trangThai = 'Còn được ăn ' + (mt.kcal - da.kcal) + ' kcal (vùng xanh ' + mt.kcal_min + '–' + mt.kcal_max + ')';
       else if (da.kcal <= mt.kcal_max) { trangThai = 'Đạt vùng xanh giảm cân đẹp (' + mt.kcal_min + '–' + mt.kcal_max + ' kcal)'; lop = 'ok'; }
       else { trangThai = 'Vượt ' + (da.kcal - mt.kcal) + ' kcal so với mục tiêu'; lop = 'over'; }
       var pk = Math.min(100, Math.round(da.kcal / mt.kcal * 100)), pp = Math.min(100, Math.round(da.protein / mt.protein * 100));
       html += '<div class="hero"><div class="sub">Đã ăn</div><div class="hero-so">' + da.kcal + '<small> / ' + mt.kcal + ' kcal</small></div>'
         + '<div class="sub ' + lop + '">' + h(trangThai) + '</div>'
+        + (thuong ? '<div id="an-kcal-dot" class="sub">🔥 +' + thuong + ' kcal nhờ vận động (đốt ' + kcalDot + ')</div>' : '')
         + '<div class="thanh"><i class="' + (lop || '') + '" style="width:' + pk + '%"></i></div>'
         + '<div class="hang-nhan" style="margin-top:8px"><span>Đạm ' + so1(da.protein) + ' / ' + mt.protein + 'g</span><span>' + da.so_mon + ' món</span></div>'
         + '<div class="thanh"><i class="' + (da.protein >= mt.protein_san ? 'ok' : '') + '" style="width:' + pp + '%"></i></div></div>';
@@ -709,7 +717,8 @@
         if (g.sua) { m.kcal = s.kcal; m.protein = s.protein; m.chi_phi = s.chi_phi; }
         return m;
       });
-      var p = themNgay({ lenh: 'an_ghi', bua: BUA_CHON, mon: mon });
+      // Mã gửi gắn với giỏ: mạng rớt sau khi máy chủ đã lưu thì bấm Lưu lại không ghi đôi.
+      var p = themNgay({ lenh: 'an_ghi', bua: BUA_CHON, mon: mon, ma_gui: GIO._ma || (GIO._ma = taoMaGui()) });
       if (KHOAN_SO_DANG_GAN) p.id_gd_so = KHOAN_SO_DANG_GAN.id;
       var hoanTac = hienTamMon(BUA_CHON, GIO.map(function (g) { var s = soGio(g); return { ten_mon: g.ten, kcal: s.kcal, protein: s.protein, chi_phi: s.chi_phi }; }), p.id_gd_so);
       // Giỏ đã gửi tách khỏi sheet ngay: mở sheet ghi món khác trong lúc chờ không bị xóa nhầm.
@@ -806,7 +815,7 @@
         return { ten: String($('uoc-t-' + i).value || m.ten).trim(), kcal: k >= 0 ? Math.round(k) : m.kcal, protein: pr >= 0 ? pr : m.protein,
           chi_phi: c >= 0 ? Math.round(c) : 0, nguon_uoc: m.nguon_uoc, ghi_chu: m.ghi_chu || '' };
       });
-      var p = themNgay({ lenh: 'an_ghi', bua: BUA_CHON, mon: mon });
+      var p = themNgay({ lenh: 'an_ghi', bua: BUA_CHON, mon: mon, ma_gui: KQ_UOC._ma || (KQ_UOC._ma = taoMaGui()) });
       if (KHOAN_SO_DANG_GAN) p.id_gd_so = KHOAN_SO_DANG_GAN.id;
       // Giữ phần đã sửa tay, để lỡ máy chủ lỗi thì mở lại sheet không mất.
       mon.forEach(function (m, i) { Object.assign(KQ_UOC[i], { ten: m.ten, kcal: m.kcal, protein: m.protein, chi_phi: m.chi_phi }); });
