@@ -174,6 +174,24 @@ button.dang-gui { opacity: .55; cursor: progress; }
 .lich-dong .chip small { display:block; font-size:11px; font-weight:500; opacity:.75; margin-top:1px; }
 .lich-dong .chip { line-height:1.2; padding:6px 2px; }
 .lich-dong.da-qua { opacity:.45; }
+
+/* Tab Hỏi AI */
+.chat-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chat-dau h2 { margin: 0; }
+.chat-log { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.chat-log:empty { display: none; }
+.bong { max-width: 88%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+.bong.toi { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 6px; }
+.bong.ai { align-self: flex-start; background: var(--surface); box-shadow: var(--bong); border-bottom-left-radius: 6px; }
+.bong.cho { color: var(--sub); }
+.bong img { max-width: 72px; max-height: 72px; border-radius: 8px; margin: 0 4px 4px 0; vertical-align: top; }
+.chat-vao { display: flex; gap: 8px; align-items: flex-end; }
+.chat-vao textarea { flex: 1; min-height: 48px; max-height: 140px; }
+.nut-anh { display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; border-radius: 14px; cursor: pointer; font-size: 22px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.anh-cho { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.anh-cho:empty { display: none; }
+.anh-cho img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
 </style>
 </head>
 <body>
@@ -205,6 +223,25 @@ button.dang-gui { opacity: .55; cursor: progress; }
 
   <section id="tab-an"><div id="an-noi-dung"><div class="card sub">Đang tải…</div></div></section>
   <section id="tab-tap" class="hidden"><div id="tap-noi-dung"><div class="card sub">Đang tải…</div></div></section>
+  <section id="tab-hoi" class="hidden">
+    <div class="chat-dau">
+      <h2>Hỏi AI</h2>
+      <button type="button" class="nut-nho" onclick="xoaChat()">Xóa chat</button>
+    </div>
+    <div class="sub" style="margin-bottom:10px">AI xem bữa ăn, buổi tập, cân nặng, bước chân và giấc ngủ 30 ngày gần nhất. Gửi được ảnh món ăn hoặc nhãn dinh dưỡng.</div>
+    <div id="chat-log" class="chat-log" aria-live="polite"></div>
+    <div id="anh-cho" class="anh-cho"></div>
+    <div class="chat-vao">
+      <label class="nut-anh" aria-label="Thêm ảnh">📷<input type="file" accept="image/*" multiple hidden onchange="themAnhChat(this)"></label>
+      <textarea id="chat-o" rows="2" aria-label="Câu hỏi" placeholder="VD: Tối nay nên ăn gì cho đủ đạm?"></textarea>
+      <button id="chat-gui" type="button" class="primary" onclick="guiHoi()">Gửi</button>
+    </div>
+    <div class="chips" style="margin-top:12px">
+      <button id="hoi-ai-claude" class="chip nho" type="button" onclick="chonAiHoi('claude')">Claude</button>
+      <button id="hoi-ai-gemini" class="chip nho" type="button" onclick="chonAiHoi('gemini')">Gemini (miễn phí)</button>
+    </div>
+    <div class="sub" style="margin-top:6px">Chat lưu trên máy này 30 ngày.</div>
+  </section>
   <section id="tab-can-mon" class="hidden"><div id="can-mon-noi-dung"><div class="card sub">Đang tải…</div></div></section>
 
   <div class="sub" style="text-align:center;margin-top:16px"><button class="nut-nho" type="button" onclick="hienKhungKhoa()">Đổi khóa API</button></div>
@@ -216,6 +253,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     <button id="btn-tab-an" class="tab-btn active" type="button" onclick="chuyenTab('an')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M8 8c0-1.5 1-2 1-3.5M12 8c0-1.5 1-2 1-3.5M16 8c0-1.5 1-2 1-3.5"/></svg>Ăn</button>
     <button id="btn-tab-tap" class="tab-btn" type="button" onclick="chuyenTab('tap')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Tập</button>
     <button id="btn-tab-can-mon" class="tab-btn" type="button" onclick="chuyenTab('can-mon')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0"/><path d="M12 12l1.5-2.5"/></svg>Cân &amp; Món</button>
+    <button id="btn-tab-hoi" class="tab-btn" type="button" onclick="chuyenTab('hoi')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>Hỏi</button>
   </nav>
 
   <div id="sheet-ghi-mon" class="sheet-nen hidden" onclick="if (event.target === this) dongSheet('sheet-ghi-mon')"><div class="sheet"><div id="ghi-mon-nd"></div></div></div>
@@ -228,7 +266,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     // Lệnh chỉ đọc được giữ bản lưu tạm. KHÔNG có an_uoc_kcal (ảnh base64 nặng, gọi AI tốn lượt).
     var AT_CHI_DOC_CACHE = ['an_tom_tat', 'an_mon_ds', 'an_goi_y', 'tap_hom_nay', 'can_nang_ds'];
     var TIEN_TO_CACHE = 'at_cache_';
-    var TAB_DS = ['an', 'tap', 'can-mon'];
+    var TAB_DS = ['an', 'tap', 'can-mon', 'hoi'];
     var BUA_DS = [['sang', 'Sáng'], ['trua', 'Trưa'], ['phu', 'Phụ'], ['toi', 'Tối'], ['khuya', 'Khuya']];
     var NGUON_NHAN = { annam: 'Annam -50%', mang_di: 'Mang đi 0đ', nha: 'Cơm nhà 0đ', ngoai: 'Ngoài' };
     var CA_DS = [['sang', 'Sáng', '17:30'], ['chieu', 'Chiều', '11:00'], ['nghi_lam', 'Nghỉ làm', '16:30'], ['nghi_tap', 'Nghỉ tập', '']];
@@ -385,7 +423,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
             var moiStr = JSON.stringify(kq);
             ghiCache(khoaCache, kq);
             if (cuStr && moiStr === cuStr) return;
-          } else if (gui.lenh !== 'an_uoc_kcal') {
+          } else if (gui.lenh !== 'an_uoc_kcal' && gui.lenh !== 'an_hoi') {
             xoaCacheDoc();
           }
           cb(kq, false);
@@ -411,7 +449,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
         $('tab-' + x).classList.toggle('hidden', x !== t);
         $('btn-tab-' + x).classList.toggle('active', x === t);
       });
-      $('thanh-ngay').classList.toggle('hidden', t === 'can-mon');
+      $('thanh-ngay').classList.toggle('hidden', t === 'can-mon' || t === 'hoi');
       $('fab-an').classList.toggle('hidden', t !== 'an');
       if (!khongPush) { try { history.pushState({ tab: t, sheet: '' }, '', location.pathname); } catch (e) {} }
       taiTabHienTai();
@@ -459,9 +497,113 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function taiTabHienTai() {
       if (TAB_HIEN === 'an') taiTabAn();
       else if (TAB_HIEN === 'tap') taiTap();
+      else if (TAB_HIEN === 'hoi') veChat();
       else taiCanMon();
     }
     function lamMoi() { SO_CU_LOI = {}; CHO_SO_MOI = {}; capNhatTrangThaiSo(); xoaCacheDoc(); DS_MON = null; taiTabHienTai(); }
+
+    /* ================= Tab Hỏi: chat với AI về ăn, tập, cân (AI xem 30 ngày dữ liệu) ================= */
+    var KHOA_CHAT = 'at_hoi_chat_v1', GIU_CHAT_NGAY = 30; // ponytail: giữ cố định 30 ngày; thêm ô chọn nếu cần đổi
+    var LICH_SU_CHAT = [], ANH_CHO = [], DA_NAP_CHAT = false;
+    var AI_HOI = docLuu('at_ai_hoi', 'claude') === 'gemini' ? 'gemini' : 'claude';
+    function chonAiHoi(ai) {
+      AI_HOI = ai === 'gemini' ? 'gemini' : 'claude'; ghiLuu('at_ai_hoi', AI_HOI);
+      $('hoi-ai-claude').classList.toggle('chon', AI_HOI === 'claude'); $('hoi-ai-gemini').classList.toggle('chon', AI_HOI === 'gemini');
+    }
+    function luuChat() {
+      var han = Date.now() - GIU_CHAT_NGAY * 86400000;
+      var ds = LICH_SU_CHAT.filter(function (m) { return !m.cho && (m.t || 0) >= han; })
+        .map(function (m) { return { vai: m.vai, noi_dung: m.noi_dung, t: m.t, anh: m.thu || [] }; });
+      try {
+        if (!ds.length) { localStorage.removeItem(KHOA_CHAT); return; }
+        while (ds.length) { try { localStorage.setItem(KHOA_CHAT, JSON.stringify(ds)); return; } catch (e) { ds.shift(); } }
+      } catch (e) {}
+    }
+    function napChat() {
+      DA_NAP_CHAT = true;
+      var han = Date.now() - GIU_CHAT_NGAY * 86400000;
+      try {
+        var ds = JSON.parse(localStorage.getItem(KHOA_CHAT) || '[]');
+        LICH_SU_CHAT = (Array.isArray(ds) ? ds : []).filter(function (m) {
+          return m && (m.vai === 'user' || m.vai === 'assistant') && typeof m.noi_dung === 'string' && (m.t || 0) >= han;
+        }).map(function (m) { return { vai: m.vai, noi_dung: m.noi_dung, t: m.t, anh: m.anh || [], thu: m.anh || [] }; });
+      } catch (e) { LICH_SU_CHAT = []; }
+    }
+    // Ảnh lưu lại trong lịch sử chỉ giữ bản 120px cho đỡ đầy bộ nhớ máy.
+    function thuNhoAnh(dataUrl) {
+      return new Promise(function (ok) {
+        var img = new Image();
+        img.onload = function () {
+          var k = Math.min(1, 120 / Math.max(img.width || 1, img.height || 1));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          ok(c.toDataURL('image/jpeg', 0.6));
+        };
+        img.onerror = function () { ok(''); };
+        img.src = dataUrl;
+      });
+    }
+    function veChat() {
+      if (!DA_NAP_CHAT) napChat();
+      chonAiHoi(AI_HOI);
+      var log = $('chat-log'); log.innerHTML = '';
+      LICH_SU_CHAT.forEach(function (m) {
+        var d = document.createElement('div');
+        d.className = 'bong ' + (m.vai === 'user' ? 'toi' : 'ai') + (m.cho ? ' cho' : '');
+        // Thoát HTML trước rồi mới đổi **đậm**, an toàn với XSS.
+        d.innerHTML = h(m.noi_dung).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        (m.anh || []).slice().reverse().forEach(function (a) { var im = document.createElement('img'); im.src = a; im.alt = ''; d.insertBefore(im, d.firstChild); });
+        log.appendChild(d);
+      });
+      if (log.lastChild && log.lastChild.scrollIntoView) log.lastChild.scrollIntoView({ block: 'nearest' });
+    }
+    function xoaChat() {
+      if (LICH_SU_CHAT.length && !confirm('Xóa toàn bộ cuộc trò chuyện này? Không khôi phục được.')) return;
+      LICH_SU_CHAT = []; ANH_CHO = []; veAnhCho(); luuChat(); veChat();
+    }
+    function themAnhChat(inp) {
+      var ds = Array.prototype.slice.call(inp.files || [], 0, 5 - ANH_CHO.length);
+      if ((inp.files || []).length > ds.length) hienLoi('Tối đa 5 ảnh mỗi câu');
+      Promise.all(ds.map(nenAnhMonAn)).then(function (kq) { ANH_CHO = ANH_CHO.concat(kq); veAnhCho(); }, function () { hienLoi('Không đọc được ảnh'); });
+      inp.value = '';
+    }
+    function veAnhCho() {
+      var hop = $('anh-cho'); hop.innerHTML = '';
+      ANH_CHO.forEach(function (a, i) {
+        var im = document.createElement('img'); im.src = a; im.alt = 'Ảnh ' + (i + 1) + ', chạm để bỏ';
+        im.onclick = function () { ANH_CHO.splice(i, 1); veAnhCho(); };
+        hop.appendChild(im);
+      });
+    }
+    function guiHoi() {
+      var o = $('chat-o'), nut = $('chat-gui');
+      var cau = o.value.trim(), anh = ANH_CHO;
+      if ((!cau && !anh.length) || nut.disabled) return;
+      // Lịch sử chỉ gửi chữ; ảnh cũ không gửi lại cho đỡ tốn.
+      var lichSu = LICH_SU_CHAT.filter(function (m) { return !m.cho; }).slice(-6).map(function (m) {
+        return { vai: m.vai, noi_dung: (m.anh && m.anh.length ? '[kèm ' + m.anh.length + ' ảnh] ' : '') + m.noi_dung };
+      });
+      var tinMinh = { vai: 'user', noi_dung: cau, anh: anh, t: Date.now(), thu: [] };
+      LICH_SU_CHAT.push(tinMinh);
+      Promise.all(anh.map(thuNhoAnh)).then(function (ds) { tinMinh.thu = ds.filter(Boolean); luuChat(); });
+      ANH_CHO = []; veAnhCho();
+      LICH_SU_CHAT.push({ vai: 'assistant', noi_dung: 'Đang xem số liệu 30 ngày…', cho: true });
+      o.value = ''; nut.disabled = true; veChat();
+      var xong = function (chu) {
+        LICH_SU_CHAT = LICH_SU_CHAT.filter(function (m) { return !m.cho; });
+        if (chu) LICH_SU_CHAT.push({ vai: 'assistant', noi_dung: chu, t: Date.now() });
+        else { LICH_SU_CHAT.pop(); o.value = cau; ANH_CHO = anh; veAnhCho(); } // lỗi: trả câu hỏi về ô nhập để gửi lại
+        luuChat(); nut.disabled = false; veChat();
+      };
+      var p = { lenh: 'an_hoi', cau_hoi: cau, anh: anh, lich_su: lichSu };
+      if (AI_HOI === 'gemini') p.ai = 'gemini';
+      goiApi(p, function (kq) {
+        var c = kq && (kq.tra_loi || kq.thong_bao);
+        if (!c) hienLoi('AI không trả lời, thử lại hoặc đổi AI khác');
+        xong(c || '');
+      }, function () { xong(''); });
+    }
 
     /* ================= Tab Ăn ================= */
     var AN_KQ = null;
