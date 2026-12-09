@@ -37,7 +37,7 @@
     header { display: flex; justify-content: space-between; align-items: center; height: 52px; }
     h1 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
     h1 span { color: var(--accent); }
-    h3 { font-size: 16px; font-weight: 700; margin: 4px 0 10px; }
+    h2 { font-size: 16px; font-weight: 700; margin: 4px 0 10px; }
     button, select, input, textarea {
       font: inherit; font-size: 16px; min-height: 44px; border-radius: 12px; touch-action: manipulation;
       border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 12px;
@@ -118,7 +118,7 @@
     .sheet { background: var(--surface); width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain; border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); animation: truotLen .22s ease-out; }
     .sheet-dau { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .sheet-dau h3 { margin: 0; }
+    .sheet-dau h2 { margin: 0; }
     @keyframes truotLen { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
     .anh-xem { max-width: 140px; max-height: 140px; border-radius: 12px; display: block; margin: 6px 0; }
@@ -191,7 +191,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
   <div id="thong-bao-ngan" role="status"></div>
 
   <div id="khung-khoa" class="card hidden">
-    <h3>Nhập khóa API</h3>
+    <h2>Nhập khóa API</h2>
     <div class="sub">Dùng chung khóa với Sổ chi tiêu (cùng máy chủ Apps Script).</div>
     <div class="form-row" style="margin-top:10px"><input id="o-khoa" type="password" autocomplete="off" placeholder="Dán khóa API"></div>
     <button class="primary full" type="button" onclick="luuKhoa()">Lưu khóa</button>
@@ -491,7 +491,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       var kq = AN_KQ; if (!kq) return;
       var mt = kq.muc_tieu, da = kq.da_an, so = kq.so_chi_tieu || {}, html = '';
       if (kq.chua_khoi_tao) {
-        html += '<div class="card"><h3>Chưa khởi tạo Ăn &amp; Tập</h3><div class="sub">Tạo 4 trang MonAn, AnUong, TapLuyen, CanNang trên Sheet và nạp 16 món mẫu.</div>'
+        html += '<div class="card"><h2>Chưa khởi tạo Ăn &amp; Tập</h2><div class="sub">Tạo 4 trang MonAn, AnUong, TapLuyen, CanNang trên Sheet và nạp 16 món mẫu.</div>'
           + '<button id="an-banner-khoi-tao" class="primary full" style="margin-top:10px" type="button" onclick="khoiTao()">Khởi tạo 4 trang &amp; nạp 16 món mẫu</button></div>';
       }
       // Cộng một phần kcal vận động Apple Health vào mục tiêu ngày (đồng hồ thường ước cao, mục tiêu gốc đã là mức giảm cân).
@@ -525,7 +525,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
         + '<div class="kpi"><div class="nhan">Quỹ NY &amp; ăn ngoài</div><div class="so">' + (quy >= 0 ? tien(quy) : 'vượt ' + tien(-quy)) + '</div></div></div>';
       var ks = kq.khoan_so_chua_ghi_mon || [];
       if (ks.length) {
-        html += '<div id="an-khoan-so" class="card"><h3>Khoản ăn bên Sổ chưa ghi món (' + ks.length + ')</h3>';
+        html += '<div id="an-khoan-so" class="card"><h2>Khoản ăn bên Sổ chưa ghi món (' + ks.length + ')</h2>';
         ks.forEach(function (k) {
           var dangXn = XAC_NHAN === 'bq_' + k.id;
           html += '<div class="dong" style="flex-wrap:wrap"><div><div class="ten">' + h(tenKhoan(k)) + '</div>'
@@ -643,7 +643,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     }
     function monTheoId(id) { return (DS_MON || []).filter(function (m) { return m.id === id; })[0] || null; }
     function veSheetGhiMon() {
-      var html = '<div class="sheet-dau"><h3>Ghi bữa ăn</h3><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-ghi-mon\')">Đóng</button></div>'
+      var html = '<div class="sheet-dau"><h2>Ghi bữa ăn</h2><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-ghi-mon\')">Đóng</button></div>'
         + veDaiGan() + veChipBua()
         + '<div class="chips"><button class="chip nho ' + (CHE_DO_GHI === 'ds' ? 'chon' : '') + '" type="button" onclick="CHE_DO_GHI=\'ds\';veSheetGhiMon()">Danh mục món</button>'
         + '<button class="chip nho ' + (CHE_DO_GHI === 'tay' ? 'chon' : '') + '" type="button" onclick="CHE_DO_GHI=\'tay\';veSheetGhiMon()">Nhập tay nhanh</button></div>';
@@ -660,7 +660,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
           + '<input id="tay-cp" inputmode="numeric" placeholder="Tiền (đ)" value="' + h(cp) + '"></div>'
           + '<button class="full" type="button" onclick="themMonTay()">Thêm vào giỏ</button>';
       }
-      html += '<h3 style="margin-top:14px">Giỏ bữa này</h3><div id="ghi-gio">' + veGio() + '</div>'
+      html += '<h2 style="margin-top:14px">Giỏ bữa này</h2><div id="ghi-gio">' + veGio() + '</div>'
         + '<button class="primary full" type="button" onclick="luuBuaAn()"' + (GIO.length ? '' : ' disabled') + '>Lưu bữa ăn</button>';
       dat('ghi-mon-nd', html);
     }
@@ -777,7 +777,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function chonAiUoc(ai) { AI_UOC_CHON = ai === 'gemini' ? 'gemini' : 'claude'; ghiLuu('at_ai_uoc', AI_UOC_CHON); veSheetUoc(); }
     function veSheetUoc() {
       var moTa = $('uoc-mo-ta') ? $('uoc-mo-ta').value : '';
-      var html = '<div class="sheet-dau"><h3>AI ước Kcal</h3><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-uoc-kcal\')">Đóng</button></div>'
+      var html = '<div class="sheet-dau"><h2>AI ước Kcal</h2><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-uoc-kcal\')">Đóng</button></div>'
         + '<div class="chips"><button class="chip nho ' + (AI_UOC_CHON === 'claude' ? 'chon' : '') + '" type="button" onclick="chonAiUoc(\'claude\')">Claude (mặc định)</button>'
         + '<button class="chip nho ' + (AI_UOC_CHON === 'gemini' ? 'chon' : '') + '" type="button" onclick="chonAiUoc(\'gemini\')">Gemini (1 chạm)</button></div>'
         + veDaiGan()
@@ -788,7 +788,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       if (KQ_UOC) {
         if (UOC_DA_CHUYEN) html += '<div class="hop-canh" style="margin-top:10px">Claude tạm bận/thiếu hạn mức, hệ thống đã tự chuyển sang Gemini ước tính.</div>';
         if (KQ_NHAN_XET) html += '<div class="hop-nhan-xet">💬 ' + h(KQ_NHAN_XET) + '</div>';
-        html += '<h3 style="margin-top:12px">Kết quả (sửa được trước khi ghi)</h3>' + veChipBua();
+        html += '<h2 style="margin-top:12px">Kết quả (sửa được trước khi ghi)</h2>' + veChipBua();
         KQ_UOC.forEach(function (m, i) {
           html += '<div class="bai"><div class="form-row"><input id="uoc-t-' + i + '" value="' + h(m.ten) + '"></div>'
             + '<div class="form-row"><input id="uoc-k-' + i + '" inputmode="numeric" value="' + m.kcal + '"><input id="uoc-p-' + i + '" inputmode="decimal" value="' + m.protein + '">'
@@ -883,10 +883,10 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function batLocGoiY(k) { GOI_Y_LOC[k] = !GOI_Y_LOC[k]; return taiGoiY(); }
     function veSheetGoiY() {
       var kq = GOI_Y_KQ;
-      var html = '<div class="sheet-dau"><h3>Gợi ý món</h3><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-goi-y\')">Đóng</button></div>';
+      var html = '<div class="sheet-dau"><h2>Gợi ý món</h2><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-goi-y\')">Đóng</button></div>';
       if (!kq) { dat('goi-y-nd', html + '<div class="sub">Đang tính gợi ý…</div>'); return; }
       html += '<div class="sub">Tiền ăn còn <b>' + tien(kq.ngan_sach) + '</b> · cần thêm ' + Math.max(0, kq.con_lai.kcal) + ' kcal, ' + kq.con_lai.protein + 'g đạm</div>'
-        + '<h3 style="margin-top:10px">Quầy Annam hôm nay có</h3><div class="chips">'
+        + '<h2 style="margin-top:10px">Quầy Annam hôm nay có</h2><div class="chips">'
         + (kq.checklist_annam || []).map(function (m) {
           return '<button class="chip nho ' + (m.co_hom_nay ? 'chon' : '') + '" type="button" onclick="batAnnam(\'' + h(m.id) + '\')">' + h(m.ten) + ' · ' + tien(m.gia_thuc_tra) + '</button>';
         }).join('') + '</div>'
@@ -894,7 +894,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
           return '<label class="check-row"><input type="checkbox"' + (GOI_Y_LOC[x[0]] ? ' checked' : '') + ' onchange="batLocGoiY(\'' + x[0] + '\')">' + x[1] + '</label>';
         }).join('');
       var cb = kq.combo_goi_y || [];
-      html += '<h3 style="margin-top:10px">Combo gợi ý</h3>';
+      html += '<h2 style="margin-top:10px">Combo gợi ý</h2>';
       if (!cb.length) html += '<div class="sub">' + (kq.con_lai.kcal <= 100 ? 'Hôm nay đã gần đủ kcal.' : 'Không có combo vừa ngân sách.') + '</div>';
       cb.forEach(function (c, i) {
         html += '<div class="card" style="background:var(--soft)"><span class="pill">' + (c.boi_canh === 'di_lam' ? 'Đi làm' : 'Ở nhà') + '</span>'
@@ -973,7 +973,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       if (CANH_BAO_LICH) html += '<div class="hop-canh">Dữ liệu đã lưu an toàn, nhưng chưa đồng bộ được Google Calendar: ' + h(CANH_BAO_LICH)
         + '. Hãy mở Apps Script chạy hàm thuQuyenLichAnTap 1 lần để cấp quyền Lịch.</div>';
       if (tt.nhat_ky && tt.nhat_ky.length) {
-        html += '<div class="card"><h3>' + (tt.da_tap ? 'Đã tập' : tt.da_nghi ? 'Đã ghi nghỉ' : 'Nhật ký') + ' ngày này</h3>';
+        html += '<div class="card"><h2>' + (tt.da_tap ? 'Đã tập' : tt.da_nghi ? 'Đã ghi nghỉ' : 'Nhật ký') + ' ngày này</h2>';
         tt.nhat_ky.forEach(function (r) {
           var dangXn = XAC_NHAN === 'xt_' + r.id;
           html += '<div class="dong"><div><div class="ten">' + (r.che_do === 'nghi' ? 'Nghỉ tập' : 'Buổi ' + h(r.ma_buoi) + ' · ' + h(r.che_do)) + '</div>'
@@ -1008,14 +1008,14 @@ button.dang-gui { opacity: .55; cursor: progress; }
       html += '</div>';
       if (ga.goi_y_cardio) html += '<div class="card sub">🏃 ' + h(ga.goi_y_cardio) + '</div>';
       var tl = thoiLuongUI(td.giai_doan, CHE_DO_TAP), dangXnNghi = XAC_NHAN === 'nghi_tap';
-      html += '<div class="card"><h3>Chốt buổi tập</h3><div class="chips">' + [['de', '😊 Dễ'], ['vua', '👍 Vừa'], ['met', '😮‍💨 Mệt'], ['dau_chan_tay', '⚠️ Đau tay/chân']].map(function (x) {
+      html += '<div class="card"><h2>Chốt buổi tập</h2><div class="chips">' + [['de', '😊 Dễ'], ['vua', '👍 Vừa'], ['met', '😮‍💨 Mệt'], ['dau_chan_tay', '⚠️ Đau tay/chân']].map(function (x) {
         return '<button class="chip nho ' + (CAM_NHAN === x[0] ? 'chon' : '') + '" type="button" onclick="CAM_NHAN=\'' + x[0] + '\';veTap()">' + x[1] + '</button>';
       }).join('') + '</div>'
         + '<div class="form-row"><input id="tap-tl" inputmode="numeric" placeholder="Thời lượng ' + tl + ' phút" oninput="TL_TU_GO=true"><input id="tap-ghi-chu" placeholder="Ghi chú"></div>'
         + '<button class="primary full" type="button" onclick="luuBuoiTap()">Hoàn thành buổi tập</button>'
         + '<button class="full ' + (dangXnNghi ? 'do' : '') + '" style="margin-top:8px" type="button" onclick="nghiTap()">' + (dangXnNghi ? 'Chạm nữa để ghi nghỉ' : 'Hôm nay nghỉ tập') + '</button></div>';
       var tuan = dsLichTuanDangXem(kq), homNayLich = kq.hom_nay || '';
-      html += '<div class="card" id="the-ca-lam"><h3>Ca làm trong tuần</h3>'
+      html += '<div class="card" id="the-ca-lam"><h2>Ca làm trong tuần</h2>'
         + '<div class="sub">Chọn ca làm mỗi ngày, app tự đặt giờ nhắc tập vào Lịch Google cho hợp với ca.</div>'
         + (!kq.lich_ca_tuan ? '' : '<div class="chips" style="margin-top:8px">' + [0, 1].map(function (t) {
           var d7 = dsLichCa(kq).slice(t * 7, t * 7 + 7), nhan = t ? 'Tuần sau' : 'Tuần này';
@@ -1159,7 +1159,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function veCan() {
       var kq = CAN_KQ; if (!kq) return;
       var mn = kq.moi_nhat, gm = kq.giam_moi_tuan_kg;
-      var html = dauTab3() + '<div class="card"><h3>Ghi cân hôm nay</h3><div class="form-row"><input id="cn-so-kg" type="text" inputmode="decimal" placeholder="VD: 74,5"></div>'
+      var html = dauTab3() + '<div class="card"><h2>Ghi cân hôm nay</h2><div class="form-row"><input id="cn-so-kg" type="text" inputmode="decimal" placeholder="VD: 74,5"></div>'
         + '<div class="chips">' + ['Chỗ làm', 'Ở nhà'].map(function (n) {
           return '<button class="chip nho ' + (NOI_CAN === n ? 'chon' : '') + '" type="button" onclick="NOI_CAN=\'' + n + '\';veCan()">' + n + '</button>';
         }).join('') + '</div><div class="form-row"><input id="cn-ghi-chu" placeholder="Ghi chú (vd: sau ăn trưa)"></div>'
@@ -1173,7 +1173,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       }
       html += '<div class="card bieu-do">' + dungSvgCanNang(kq.ds, kq.muc_tieu_kg) + '</div>';
       if (kq.ds && kq.ds.length) {
-        html += '<div class="card"><h3>Lịch sử cân</h3>' + kq.ds.slice().reverse().map(function (r) {
+        html += '<div class="card"><h2>Lịch sử cân</h2>' + kq.ds.slice().reverse().map(function (r) {
           var dangXn = XAC_NHAN === 'xc_' + r.id;
           return '<div class="dong"><div><div class="ten">' + nhanNgay(r.ngay_tai_chinh) + ' · ' + r.can_nang + ' kg</div><div class="sub">TB 4T: ' + r.tb_4_tuan + ' kg'
             + (r.noi_can ? ' · ' + h(r.noi_can) : '') + (r.ghi_chu ? ' · ' + h(r.ghi_chu) : '') + '</div></div>'
@@ -1259,7 +1259,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function veSuaMon() {
       var m = MON_SUA;
       var o = function (id, nhan, v, kieu) { return '<label class="sub">' + nhan + '</label><input id="' + id + '"' + (kieu ? ' inputmode="' + kieu + '"' : '') + ' value="' + h(v) + '">'; };
-      var html = '<div class="sheet-dau"><h3>' + (m.id ? 'Sửa món' : 'Thêm món') + '</h3><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-sua-mon\')">Đóng</button></div>'
+      var html = '<div class="sheet-dau"><h2>' + (m.id ? 'Sửa món' : 'Thêm món') + '</h2><button class="nut-nho" type="button" onclick="dongSheet(\'sheet-sua-mon\')">Đóng</button></div>'
         + o('sm-ten', 'Tên món', m.ten) + o('sm-kp', 'Khẩu phần chuẩn', m.khau_phan)
         + '<label class="sub">Nguồn</label><div class="chips">' + Object.keys(NGUON_NHAN).map(function (k) {
           return '<button class="chip nho ' + (m.nguon === k ? 'chon' : '') + '" type="button" onclick="doiNguonSua(\'' + k + '\')">' + NGUON_NHAN[k] + '</button>';
