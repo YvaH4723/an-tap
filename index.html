@@ -169,6 +169,11 @@ body.dang-tai::before { content: ""; position: fixed; top: env(safe-area-inset-t
 @keyframes vach-tai { from { background-position: -50% 0; } to { background-position: 150% 0; } }
 button.dang-gui { opacity: .55; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { body.dang-tai::before { animation: none; background: var(--accent); opacity: .6; } }
+
+/* Ca làm trong tuần: giờ nhắc dưới tên ca, ngày đã qua mờ đi */
+.lich-dong .chip small { display:block; font-size:11px; font-weight:500; opacity:.75; margin-top:1px; }
+.lich-dong .chip { line-height:1.2; padding:6px 2px; }
+.lich-dong.da-qua { opacity:.45; }
 </style>
 </head>
 <body>
@@ -935,7 +940,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
         nhanHomNay(kq);
         TAP_DATA_GOC = kq; CHE_DO_TAP = kq.giao_an.che_do_goi_y; HIEP_XONG = {}; TL_TU_GO = false; CAM_NHAN = 'vua';
         LICH_CHON = {}; LICH_DA_LUU = {};
-        (kq.lich_ca_7_ngay || []).forEach(function (d) { if (d.ca) { LICH_CHON[d.ngay] = d.ca; LICH_DA_LUU[d.ngay] = d.ca; } });
+        dsLichCa(kq).forEach(function (d) { if (d.ca) { LICH_CHON[d.ngay] = d.ca; LICH_DA_LUU[d.ngay] = d.ca; } });
         veTap();
       });
     }
@@ -1009,15 +1014,25 @@ button.dang-gui { opacity: .55; cursor: progress; }
         + '<div class="form-row"><input id="tap-tl" inputmode="numeric" placeholder="Thời lượng ' + tl + ' phút" oninput="TL_TU_GO=true"><input id="tap-ghi-chu" placeholder="Ghi chú"></div>'
         + '<button class="primary full" type="button" onclick="luuBuoiTap()">Hoàn thành buổi tập</button>'
         + '<button class="full ' + (dangXnNghi ? 'do' : '') + '" style="margin-top:8px" type="button" onclick="nghiTap()">' + (dangXnNghi ? 'Chạm nữa để ghi nghỉ' : 'Hôm nay nghỉ tập') + '</button></div>';
-      html += '<div class="card"><h3>Lịch ca 7 ngày &amp; nhắc tập</h3><div class="chips"><button class="chip nho" type="button" onclick="dienNhanhCa(\'sang\')">Điền ngày trống: Ca sáng</button>'
-        + '<button class="chip nho" type="button" onclick="dienNhanhCa(\'chieu\')">Ca chiều</button></div>';
-      (kq.lich_ca_7_ngay || []).forEach(function (d, idx) {
-        html += '<div class="lich-dong"><div class="ngay">' + (idx === 0 && !NGAY_DANG_XEM ? 'Hôm nay, ' + d.ngay.slice(8, 10) + '/' + d.ngay.slice(5, 7) : nhanNgay(d.ngay))
-          + (d.co_nhac_lich ? ' 🔔' : '') + '</div>' + CA_DS.map(function (c) {
-            return '<button class="chip nho ' + (LICH_CHON[d.ngay] === c[0] ? 'chon' : '') + '" type="button" onclick="chonCa(\'' + d.ngay + '\',\'' + c[0] + '\')">' + c[1] + '</button>';
+      var tuan = dsLichTuanDangXem(kq), homNayLich = kq.hom_nay || '';
+      html += '<div class="card" id="the-ca-lam"><h3>Ca làm trong tuần</h3>'
+        + '<div class="sub">Chọn ca làm mỗi ngày, app tự đặt giờ nhắc tập vào Lịch Google cho hợp với ca.</div>'
+        + (!kq.lich_ca_tuan ? '' : '<div class="chips" style="margin-top:8px">' + [0, 1].map(function (t) {
+          var d7 = dsLichCa(kq).slice(t * 7, t * 7 + 7), nhan = t ? 'Tuần sau' : 'Tuần này';
+          if (d7.length === 7) nhan += ' (' + d7[0].ngay.slice(8, 10) + '/' + d7[0].ngay.slice(5, 7) + '–' + d7[6].ngay.slice(8, 10) + '/' + d7[6].ngay.slice(5, 7) + ')';
+          return '<button class="chip nho ' + (TUAN_LICH === t ? 'chon' : '') + '" type="button" onclick="TUAN_LICH=' + t + ';veTap()">' + nhan + '</button>';
+        }).join('') + '</div>')
+        + '<div class="chips"><button class="chip nho" type="button" onclick="dienNhanhCa(\'sang\')">Ngày trống → Ca sáng</button>'
+        + '<button class="chip nho" type="button" onclick="dienNhanhCa(\'chieu\')">Ngày trống → Ca chiều</button></div>';
+      tuan.forEach(function (d) {
+        var qua = homNayLich && d.ngay < homNayLich;
+        html += '<div class="lich-dong' + (qua ? ' da-qua' : '') + '"><div class="ngay">' + h(nhanThu(d.ngay)) + ', ' + d.ngay.slice(8, 10) + '/' + d.ngay.slice(5, 7)
+          + (d.ngay === homNayLich ? ' · Hôm nay' : '') + (d.co_nhac_lich ? ' 🔔' : '') + '</div>' + CA_DS.map(function (c) {
+            return '<button class="chip nho ' + (LICH_CHON[d.ngay] === c[0] ? 'chon' : '') + '" type="button"' + (qua ? ' disabled' : '')
+              + ' onclick="chonCa(\'' + d.ngay + '\',\'' + c[0] + '\')">' + c[1] + '<small>' + (c[2] ? 'nhắc ' + c[2] : 'không nhắc') + '</small></button>';
           }).join('') + '</div>';
       });
-      html += '<button class="primary full" style="margin-top:8px" type="button" onclick="luuLichCa()">Lưu lịch ca &amp; Cập nhật nhắc tập</button></div>';
+      html += '<button class="primary full" style="margin-top:8px" type="button" onclick="luuLichCa()">Lưu ca làm &amp; đặt nhắc tập</button></div>';
       dat('tap-noi-dung', html);
     }
     function tichHiep(baiId, i, nghiGiay) {
@@ -1095,18 +1110,26 @@ button.dang-gui { opacity: .55; cursor: progress; }
       if (!can2Cham('xt_' + id, veTap)) return;
       return goiApi({ lenh: 'tap_xoa', id: id }, function (kq) { hienThongBaoNgan(kq.thong_bao); taiTap(); });
     }
+    // Lịch ca theo tuần (Thứ 2 → Chủ nhật); máy chủ cũ chỉ có 7 ngày từ hôm nay.
+    var TUAN_LICH = 0;
+    function dsLichCa(kq) { return (kq && (kq.lich_ca_tuan || kq.lich_ca_7_ngay)) || []; }
+    function dsLichTuanDangXem(kq) { var ds = dsLichCa(kq); return kq && kq.lich_ca_tuan ? ds.slice(TUAN_LICH * 7, TUAN_LICH * 7 + 7) : ds; }
+    function nhanThu(ngay) { return ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][new Date(ngay + 'T12:00:00Z').getUTCDay()]; }
     function chonCa(ngay, ca) {
       // Chạm lại chip đang chọn ở ngày chưa lưu thì bỏ chọn; ngày đã lưu thì giữ (đổi sang ca khác hoặc Nghỉ tập).
       if (LICH_CHON[ngay] === ca && !LICH_DA_LUU[ngay]) delete LICH_CHON[ngay]; else LICH_CHON[ngay] = ca;
       veTap();
     }
     function dienNhanhCa(ca) {
-      ((TAP_DATA_GOC && TAP_DATA_GOC.lich_ca_7_ngay) || []).forEach(function (d) { if (!LICH_CHON[d.ngay]) LICH_CHON[d.ngay] = ca; });
+      var hn = (TAP_DATA_GOC && TAP_DATA_GOC.hom_nay) || '';
+      dsLichTuanDangXem(TAP_DATA_GOC).forEach(function (d) { if (!LICH_CHON[d.ngay] && !(hn && d.ngay < hn)) LICH_CHON[d.ngay] = ca; });
       veTap();
     }
     function luuLichCa() {
       var hop = CA_DS.map(function (c) { return c[0]; });
-      var lich = Object.keys(LICH_CHON).sort().filter(function (n) { return hop.indexOf(LICH_CHON[n]) >= 0; })
+      var hn = (TAP_DATA_GOC && TAP_DATA_GOC.hom_nay) || '';
+      // Ngày đã qua không đặt nhắc được nữa: không gửi lại.
+      var lich = Object.keys(LICH_CHON).sort().filter(function (n) { return hop.indexOf(LICH_CHON[n]) >= 0 && !(hn && n < hn); })
         .map(function (n) { return { ngay: n, ca: LICH_CHON[n] }; });
       if (!lich.length) { hienLoi('Chọn ca cho ít nhất 1 ngày trước khi lưu'); return; }
       return goiApi({ lenh: 'tap_lich_ca', lich: lich }, function (kq) {
