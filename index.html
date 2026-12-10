@@ -121,7 +121,6 @@
     .sheet-dau h2 { margin: 0; }
     @keyframes truotLen { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-    .anh-xem { max-width: 140px; max-height: 140px; border-radius: 12px; display: block; margin: 6px 0; }
     .bai { border-top: 1px solid var(--line); padding: 12px 0; }
     .bai:first-child { border-top: none; }
     .bai .nhom { color: var(--sub); font-size: 13px; font-weight: 600; }
@@ -174,6 +173,13 @@ button.dang-gui { opacity: .55; cursor: progress; }
 .lich-dong .chip small { display:block; font-size:11px; font-weight:500; opacity:.75; margin-top:1px; }
 .lich-dong .chip { line-height:1.2; padding:6px 2px; }
 .lich-dong.da-qua { opacity:.45; }
+
+/* Ảnh ước kcal: tối đa 4 ô, nút ✕ ở góc */
+.anh-uoc { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; }
+.anh-uoc .o-anh { position: relative; }
+.anh-uoc img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; display: block; }
+.anh-uoc .nut-bo-anh { position: absolute; top: -8px; right: -8px; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 17px;
+  border: 2px solid var(--surface); background: var(--ink); color: var(--bg); font-size: 15px; line-height: 1; }
 
 /* Tab Hỏi AI */
 .chat-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -308,6 +314,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       if (g < 4) return 'khuya'; if (g < 10) return 'sang'; if (g < 15) return 'trua'; if (g < 17.5) return 'phu'; if (g < 22) return 'toi';
       return 'khuya';
     }
+    function buaMacDinh() { return NGAY_DANG_XEM > HOM_NAY_TC ? 'trua' : buaTheoGio(new Date()); }
     function ngayHienTai() { return NGAY_DANG_XEM || HOM_NAY_TC; }
     function themNgay(p) { if (NGAY_DANG_XEM) p.ngay = NGAY_DANG_XEM; return p; }
     // Xác nhận 2 chạm: chạm 1 đổi chữ, chạm 2 mới làm.
@@ -769,7 +776,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
 
     function moSheetGhiMon(khoan) {
       KHOAN_SO_DANG_GAN = khoan || null;
-      GIO = []; BUA_CHON = buaTheoGio(new Date()); CHE_DO_GHI = 'ds'; LOC_GHI = ''; TIM_GHI = '';
+      GIO = []; BUA_CHON = buaMacDinh(); CHE_DO_GHI = 'ds'; LOC_GHI = ''; TIM_GHI = '';
       veSheetGhiMon(); moSheet('sheet-ghi-mon');
       if (!DS_MON) return taiDsMonGhi();
     }
@@ -908,13 +915,13 @@ button.dang-gui { opacity: .55; cursor: progress; }
 
     /* ---------- Sheet AI ước kcal ---------- */
     var AI_UOC_CHON = docLuu('at_ai_uoc', 'claude') === 'gemini' ? 'gemini' : 'claude';
-    var ANH_UOC = '';
+    var ANH_UOC = [], SO_ANH_UOC_TOI_DA = 4;
     var KQ_UOC = null;
     var UOC_DA_CHUYEN = false;
     var KQ_NHAN_XET = '';
 
     function moSheetUoc(khoan) {
-      KHOAN_SO_DANG_GAN = khoan || null; ANH_UOC = ''; KQ_UOC = null; KQ_NHAN_XET = ''; UOC_DA_CHUYEN = false; BUA_CHON = buaTheoGio(new Date());
+      KHOAN_SO_DANG_GAN = khoan || null; ANH_UOC = []; KQ_UOC = null; KQ_NHAN_XET = ''; UOC_DA_CHUYEN = false; BUA_CHON = buaMacDinh();
       veSheetUoc(); moSheet('sheet-uoc-kcal');
     }
     function chonAiUoc(ai) { AI_UOC_CHON = ai === 'gemini' ? 'gemini' : 'claude'; ghiLuu('at_ai_uoc', AI_UOC_CHON); veSheetUoc(); }
@@ -924,9 +931,15 @@ button.dang-gui { opacity: .55; cursor: progress; }
         + '<div class="chips"><button class="chip nho ' + (AI_UOC_CHON === 'claude' ? 'chon' : '') + '" type="button" onclick="chonAiUoc(\'claude\')">Claude (mặc định)</button>'
         + '<button class="chip nho ' + (AI_UOC_CHON === 'gemini' ? 'chon' : '') + '" type="button" onclick="chonAiUoc(\'gemini\')">Gemini (1 chạm)</button></div>'
         + veDaiGan()
-        + '<textarea id="uoc-mo-ta" placeholder="VD: 1 đùi gà nướng Annam + 1 chén cơm + rau luộc">' + h(moTa) + '</textarea>'
-        + '<label class="nut-file">📷 ' + (ANH_UOC ? 'Đổi ảnh món' : 'Chọn ảnh món (không bắt buộc)') + '<input id="uoc-file" type="file" accept="image/*" hidden onchange="chonAnhUoc(this)"></label>'
-        + (ANH_UOC ? '<img class="anh-xem" src="' + ANH_UOC + '" alt="Ảnh món"><button class="nut-nho" type="button" onclick="boAnhUoc()">✕ Bỏ ảnh</button>' : '')
+        + '<textarea id="uoc-mo-ta" placeholder="VD: 1 bát cơm + 2 má đùi gà (cân 223 g, hộp nặng 40 g)">' + h(moTa) + '</textarea>'
+        + '<div class="sub" style="margin-top:4px">Có cân thì chụp rõ số trên cân. Cân cả hộp thì ghi thêm "hộp nặng … g" để AI trừ bì.</div>'
+        + (ANH_UOC.length < SO_ANH_UOC_TOI_DA
+          ? '<label class="nut-file">📷 ' + (ANH_UOC.length ? 'Thêm ảnh (' + ANH_UOC.length + '/' + SO_ANH_UOC_TOI_DA + ')' : 'Chọn ảnh món (tối đa ' + SO_ANH_UOC_TOI_DA + ', không bắt buộc)')
+            + '<input id="uoc-file" type="file" accept="image/*" multiple hidden onchange="chonAnhUoc(this)"></label>'
+          : '<div class="sub" style="margin-top:8px">Đã đủ ' + SO_ANH_UOC_TOI_DA + ' ảnh.</div>')
+        + (ANH_UOC.length ? '<div class="anh-uoc">' + ANH_UOC.map(function (a, i) {
+          return '<div class="o-anh"><img src="' + a + '" alt="Ảnh món ' + (i + 1) + '"><button class="nut-bo-anh" type="button" aria-label="Bỏ ảnh ' + (i + 1) + '" onclick="boAnhUoc(' + i + ')">✕</button></div>';
+        }).join('') + '</div>' : '')
         + '<button class="primary full" style="margin-top:8px" type="button" onclick="uocKcal()">Ước tính Kcal</button>';
       if (KQ_UOC) {
         if (UOC_DA_CHUYEN) html += '<div class="hop-canh" style="margin-top:10px">Claude tạm bận/thiếu hạn mức, hệ thống đã tự chuyển sang Gemini ước tính.</div>';
@@ -962,16 +975,22 @@ button.dang-gui { opacity: .55; cursor: progress; }
       });
     }
     function chonAnhUoc(input) {
-      var f = input && input.files && input.files[0]; if (!f) return;
-      return nenAnhMonAn(f).then(function (d) { ANH_UOC = d; veSheetUoc(); }, function () { hienLoi('Không đọc được ảnh'); });
+      var tat = Array.prototype.slice.call((input && input.files) || []);
+      var ds = tat.slice(0, SO_ANH_UOC_TOI_DA - ANH_UOC.length);
+      if (input) input.value = '';
+      if (!ds.length) return;
+      if (tat.length > ds.length) hienLoi('Tối đa ' + SO_ANH_UOC_TOI_DA + ' ảnh mỗi lần, đã lấy ' + ds.length + ' ảnh đầu');
+      return Promise.all(ds.map(nenAnhMonAn)).then(function (moi) {
+        ANH_UOC = ANH_UOC.concat(moi).slice(0, SO_ANH_UOC_TOI_DA); veSheetUoc();
+      }, function () { hienLoi('Không đọc được ảnh'); });
     }
-    function boAnhUoc() { ANH_UOC = ''; veSheetUoc(); }
+    function boAnhUoc(i) { ANH_UOC.splice(i, 1); veSheetUoc(); }
     function uocKcal() {
       var moTa = String(($('uoc-mo-ta') && $('uoc-mo-ta').value) || '').trim();
-      if (!moTa && !ANH_UOC) { hienLoi('Nhập mô tả món hoặc chọn ảnh'); return; }
+      if (!moTa && !ANH_UOC.length) { hienLoi('Nhập mô tả món hoặc chọn ảnh'); return; }
       var p = themNgay({ lenh: 'an_uoc_kcal', ai: AI_UOC_CHON });
       if (moTa) p.mo_ta = moTa;
-      if (ANH_UOC) p.anh = ANH_UOC;
+      if (ANH_UOC.length) p.anh = ANH_UOC.slice();
       return goiApi(p, function (kq) {
         KQ_UOC = (kq.mon || []).map(function (m) { return Object.assign({}, m); });
         KQ_NHAN_XET = kq.nhan_xet || '';
@@ -994,7 +1013,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       mon.forEach(function (m, i) { Object.assign(KQ_UOC[i], { ten: m.ten, kcal: m.kcal, protein: m.protein, chi_phi: m.chi_phi }); });
       var hoanTac = hienTamMon(BUA_CHON, mon.map(function (m) { return { ten_mon: m.ten, kcal: m.kcal, protein: m.protein, chi_phi: m.chi_phi }; }), p.id_gd_so);
       var gui = { kq: KQ_UOC, anh: ANH_UOC, nx: KQ_NHAN_XET, khoan: KHOAN_SO_DANG_GAN, bua: BUA_CHON, moTa: $('uoc-mo-ta') ? $('uoc-mo-ta').value : '' };
-      KQ_UOC = null; ANH_UOC = ''; KQ_NHAN_XET = ''; KHOAN_SO_DANG_GAN = null;
+      KQ_UOC = null; ANH_UOC = []; KQ_NHAN_XET = ''; KHOAN_SO_DANG_GAN = null;
       dongSheet('sheet-uoc-kcal');
       return goiApi(p, function (kq) {
         hienThongBaoNgan(kq.thong_bao); nhanTomTatKem(kq);
