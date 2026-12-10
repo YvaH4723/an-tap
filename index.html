@@ -478,8 +478,8 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function doiNgay(n) {
       if (!HOM_NAY_TC) return;
       var moi = congNgay(ngayHienTai(), n);
-      if (moi > HOM_NAY_TC) return;
-      NGAY_DANG_XEM = moi >= HOM_NAY_TC ? '' : moi;
+      if (moi > congNgay(HOM_NAY_TC, 1)) return; // xem được tới ngày mai để ghi trước bữa nấu sẵn
+      NGAY_DANG_XEM = moi === HOM_NAY_TC ? '' : moi;
       XAC_NHAN = '';
       veThanhNgay(); taiTabHienTai();
     }
@@ -487,12 +487,13 @@ button.dang-gui { opacity: .55; cursor: progress; }
     function veThanhNgay() {
       var n = ngayHienTai();
       if (!n) return;
-      $('nhan-ngay').textContent = !NGAY_DANG_XEM ? 'Hôm nay · ' + n.slice(8, 10) + '/' + n.slice(5, 7) : nhanNgay(n);
+      var dm = n.slice(8, 10) + '/' + n.slice(5, 7);
+      $('nhan-ngay').textContent = !NGAY_DANG_XEM ? 'Hôm nay · ' + dm : NGAY_DANG_XEM > HOM_NAY_TC ? 'Ngày mai · ' + dm : nhanNgay(n);
       $('nut-ve-hom-nay').classList.toggle('hidden', !NGAY_DANG_XEM);
-      $('nut-ngay-sau').disabled = !NGAY_DANG_XEM;
+      $('nut-ngay-sau').disabled = NGAY_DANG_XEM > HOM_NAY_TC;
     }
     function nhanHomNay(kq) {
-      if (kq && kq.hom_nay && kq.hom_nay !== HOM_NAY_TC) { HOM_NAY_TC = kq.hom_nay; if (NGAY_DANG_XEM >= HOM_NAY_TC) NGAY_DANG_XEM = ''; veThanhNgay(); }
+      if (kq && kq.hom_nay && kq.hom_nay !== HOM_NAY_TC) { HOM_NAY_TC = kq.hom_nay; if (NGAY_DANG_XEM === HOM_NAY_TC || NGAY_DANG_XEM > congNgay(HOM_NAY_TC, 1)) NGAY_DANG_XEM = ''; veThanhNgay(); }
     }
     function taiTabHienTai() {
       if (TAB_HIEN === 'an') taiTabAn();
