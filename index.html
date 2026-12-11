@@ -352,11 +352,24 @@ button.dang-gui { opacity: .55; cursor: progress; }
       capNhatTrangThaiSo();
     }
     // Chỉ xóa at_cache_* — không đụng cache_* của Sổ, SO_CHI_TIEU_KEY hay lựa chọn AI.
-    function xoaCacheDoc() {
+    // Ghi món/tập/cân chỉ xóa bản lưu tạm của phần liên quan (ghi món không xóa Cân, Tập, Danh mục món).
+    // Lệnh khác (sửa món, khởi tạo, đổi mục tiêu…) hoặc không nêu lệnh: xóa hết.
+    var CACHE_THEO_LENH = {
+      an_ghi: ['an_tom_tat', 'an_goi_y', 'an_mon_ds'], an_xoa: ['an_tom_tat', 'an_goi_y', 'an_mon_ds'],
+      an_gan_khoan: ['an_tom_tat', 'an_goi_y'], an_bo_qua_khoan: ['an_tom_tat', 'an_goi_y'],
+      tap_ghi: ['tap_hom_nay', 'an_tom_tat'], tap_xoa: ['tap_hom_nay', 'an_tom_tat'], tap_lich_ca: ['tap_hom_nay'],
+      can_nang_ghi: ['can_nang_ds'], can_nang_xoa: ['can_nang_ds']
+    };
+    function xoaCacheDoc(lenh) {
+      var chi = lenh && CACHE_THEO_LENH[lenh];
       try {
         var ds = [];
         for (var i = 0; i < localStorage.length; i++) ds.push(localStorage.key(i));
-        ds.forEach(function (k) { if (k && k.indexOf(TIEN_TO_CACHE) === 0) localStorage.removeItem(k); });
+        ds.forEach(function (k) {
+          if (!k || k.indexOf(TIEN_TO_CACHE) !== 0) return;
+          var ten = k.slice(TIEN_TO_CACHE.length).replace(/^t:/, '');
+          if (!chi || chi.some(function (c) { return ten.indexOf(c) === 0; })) localStorage.removeItem(k);
+        });
       } catch (e) {}
     }
     function docLuu(k, macDinh) { try { var v = localStorage.getItem(k); return v === null ? macDinh : v; } catch (e) { return macDinh; } }
@@ -389,8 +402,14 @@ button.dang-gui { opacity: .55; cursor: progress; }
 
     // Lệnh đọc: vẽ ngay bản lưu tạm rồi chỉ vẽ lại khi số liệu máy chủ khác. Lệnh ghi: thành công thì xóa at_cache_*.
     // Nút vừa bấm của lệnh ghi: mờ đi + không bấm lại được tới khi máy chủ trả lời.
+    // Safari iPhone không focus <button> khi chạm: nhớ nút vừa chạm.
+    var NUT_VUA_CHAM = null, LUC_CHAM = 0;
+    document.addEventListener('click', function (e) {
+      NUT_VUA_CHAM = e.target && e.target.closest ? e.target.closest('button') : null; LUC_CHAM = Date.now();
+    }, true);
     function khoaNutDangBam() {
       var n = document.activeElement;
+      if ((!n || n.tagName !== 'BUTTON') && Date.now() - LUC_CHAM < 1000) n = NUT_VUA_CHAM;
       if (!n || n.tagName !== 'BUTTON') return function () {};
       n.classList.add('dang-gui'); n.disabled = true; n.setAttribute('aria-busy', 'true');
       return function () { n.classList.remove('dang-gui'); n.disabled = false; n.removeAttribute('aria-busy'); };
@@ -431,7 +450,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
             ghiCache(khoaCache, kq);
             if (cuStr && moiStr === cuStr) return;
           } else if (gui.lenh !== 'an_uoc_kcal' && gui.lenh !== 'an_hoi') {
-            xoaCacheDoc();
+            xoaCacheDoc(gui.lenh);
           }
           cb(kq, false);
         })
@@ -647,6 +666,30 @@ button.dang-gui { opacity: .55; cursor: progress; }
       AN_KQ = t; veTabAn();
     }
     function tenKhoan(k) { return k.cua_hang || k.ghi_chu || (k.muc === 'nguoi_yeu' ? 'Người yêu & ăn ngoài' : 'Khoản ăn uống'); }
+    // 7 ngày tới ngày đang xem: mỗi ngày một cột kcal (xanh = trong vùng xanh), kèm tóm tắt các ngày đã qua.
+    function veTuan(tuan, mt, homNay) {
+      var max = Math.max(mt.kcal_max * 1.15, Math.max.apply(null, tuan.map(function (x) { return x.kcal; })));
+      var thu = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      var cot = tuan.map(function (x) {
+        var cao = x.kcal ? Math.max(4, Math.round(x.kcal / max * 64)) : 0;
+        var mau = !x.kcal ? 'var(--line)' : x.kcal > mt.kcal_max ? 'var(--over)' : x.kcal >= mt.kcal_min ? 'var(--ok)' : 'var(--sub)';
+        var d = new Date(x.ngay + 'T12:00:00+07:00');
+        return '<div style="flex:1;text-align:center"><div style="height:64px;display:flex;align-items:flex-end;justify-content:center">'
+          + '<i style="display:block;width:60%;height:' + cao + 'px;background:' + mau + ';border-radius:4px"></i></div>'
+          + '<div class="sub" style="margin:2px 0 0">' + (x.ngay === homNay ? 'Nay' : thu[d.getUTCDay()]) + '</div>'
+          + '<div class="sub" style="margin:0;font-size:11px">' + (x.kcal ? x.kcal : '—') + '</div></div>';
+      }).join('');
+      var qua = tuan.filter(function (x) { return x.ngay < homNay; });
+      var coGhi = qua.filter(function (x) { return x.so_mon > 0; });
+      var tb = coGhi.length ? Math.round(coGhi.reduce(function (t, x) { return t + x.kcal; }, 0) / coGhi.length) : 0;
+      var xanh = coGhi.filter(function (x) { return x.kcal >= mt.kcal_min && x.kcal <= mt.kcal_max; }).length;
+      var duDam = coGhi.filter(function (x) { return x.protein >= mt.protein_san; }).length;
+      var tom = coGhi.length
+        ? 'TB ' + tb + ' kcal/ngày · vùng xanh ' + xanh + '/' + coGhi.length + ' · đủ đạm ' + duDam + '/' + coGhi.length + (qua.length > coGhi.length ? ' · ' + (qua.length - coGhi.length) + ' ngày chưa ghi' : '')
+        : 'Các ngày trước chưa ghi bữa nào';
+      return '<div id="an-tuan" class="card"><h2>7 ngày</h2><div style="display:flex;gap:4px">' + cot + '</div><div class="sub" style="margin-top:6px">' + h(tom) + '</div></div>';
+    }
+
     function veTabAn() {
       var kq = AN_KQ; if (!kq) return;
       var mt = kq.muc_tieu, da = kq.da_an, so = kq.so_chi_tieu || {}, html = '';
@@ -656,7 +699,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
       }
       // Cộng một phần kcal vận động Apple Health vào mục tiêu ngày (đồng hồ thường ước cao, mục tiêu gốc đã là mức giảm cân).
       var kcalDot = kq.suc_khoe && kq.suc_khoe.kcal_hoat_dong != null ? Number(kq.suc_khoe.kcal_hoat_dong) || 0 : 0;
-      var thuong = Math.round(kcalDot * TI_LE_KCAL_VAN_DONG);
+      var thuong = kq.kcal_thuong != null ? kq.kcal_thuong : Math.round(kcalDot * TI_LE_KCAL_VAN_DONG);
       if (thuong) mt = Object.assign({}, mt, { kcal: mt.kcal + thuong, kcal_min: mt.kcal_min + thuong, kcal_max: mt.kcal_max + thuong });
       var trangThai, lop = '';
       if (da.kcal < mt.kcal_min) trangThai = 'Còn được ăn ' + (mt.kcal - da.kcal) + ' kcal (vùng xanh ' + mt.kcal_min + '–' + mt.kcal_max + ')';
@@ -669,6 +712,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
         + '<div class="thanh"><i class="' + (lop || '') + '" style="width:' + pk + '%"></i></div>'
         + '<div class="hang-nhan" style="margin-top:8px"><span>Đạm ' + so1(da.protein) + ' / ' + mt.protein + 'g</span><span>' + da.so_mon + ' món</span></div>'
         + '<div class="thanh"><i class="' + (da.protein >= mt.protein_san ? 'ok' : '') + '" style="width:' + pp + '%"></i></div></div>';
+      if (kq.tuan && kq.tuan.length) html += veTuan(kq.tuan, kq.muc_tieu, kq.hom_nay);
       var sk = kq.suc_khoe;
       if (sk) {
         var nghin = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
@@ -778,6 +822,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
 
     /* ---------- Sheet chọn món ---------- */
     var DS_MON = null;
+    var GAN_DAY = [];
     var GIO = [];
     var BUA_CHON = 'trua';
     var CHE_DO_GHI = 'ds';
@@ -792,7 +837,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
     }
     function taiDsMonGhi() {
       return goiApi({ lenh: 'an_mon_ds' }, function (kq) {
-        if (kq.ds && kq.ds.length) { DS_MON = kq.ds; veSheetGhiMon(); return; }
+        if (kq.ds && kq.ds.length) { DS_MON = kq.ds; GAN_DAY = kq.gan_day || []; veSheetGhiMon(); return; }
         // Chưa khởi tạo: lấy tạm món mẫu từ an_goi_y (chỉ đọc) để vẫn chọn được.
         return goiApi({ lenh: 'an_goi_y', ngan_sach: 1000000 }, function (g) {
           var gap = {}; DS_MON = [];
@@ -811,6 +856,9 @@ button.dang-gui { opacity: .55; cursor: progress; }
         html += '<div class="chips">' + [['', 'Tất cả']].concat(Object.keys(NGUON_NHAN).map(function (k) { return [k, NGUON_NHAN[k]]; })).map(function (x) {
           return '<button class="chip nho ' + (LOC_GHI === x[0] ? 'chon' : '') + '" type="button" onclick="LOC_GHI=\'' + x[0] + '\';veSheetGhiMon()">' + x[1] + '</button>';
         }).join('') + '</div>'
+          + (GAN_DAY.length ? '<div class="sub" style="margin:4px 0">Ăn gần đây</div><div class="chips">' + GAN_DAY.map(function (x, i) {
+            return '<button class="chip nho" type="button" onclick="themGanDay(' + i + ')">' + h(x.ten) + ' · ' + x.kcal + '</button>';
+          }).join('') + '</div>' : '')
           + '<div class="form-row"><input id="ghi-tim" type="search" placeholder="Tìm món" value="' + h(TIM_GHI) + '" oninput="TIM_GHI=this.value;dat(\'ghi-ds-mon\',veDsMonGhi())"></div>'
           + '<div id="ghi-ds-mon" style="max-height:34vh;overflow-y:auto">' + veDsMonGhi() + '</div>';
       } else {
@@ -836,7 +884,15 @@ button.dang-gui { opacity: .55; cursor: progress; }
     }
     function themVaoGio(id) {
       var m = monTheoId(id); if (!m) return;
-      GIO.push({ ma_mon: m.id, ten: m.ten, kcal1: m.kcal, protein1: m.protein, chi_phi1: m.gia_thuc_tra, he_so: 1, sua: false });
+      GIO.push({ ma_mon: m.id, ten: m.ten, kcal1: m.kcal, protein1: m.protein, chi_phi1: m.gia_thuc_tra, he_so: 1, sua: false, gram1: gramKhauPhan(m.khau_phan) });
+      veSheetGhiMon();
+    }
+    // Ăn lại món gần đây: món danh mục giữ hệ số cũ; món ghi tay/AI ước thêm nguyên số đã ghi.
+    function themGanDay(i) {
+      var x = GAN_DAY[i]; if (!x) return;
+      var m = x.ma_mon ? monTheoId(x.ma_mon) : null;
+      if (m) GIO.push({ ma_mon: m.id, ten: m.ten, kcal1: m.kcal, protein1: m.protein, chi_phi1: m.gia_thuc_tra, he_so: x.he_so || 1, sua: false, gram1: gramKhauPhan(m.khau_phan) });
+      else GIO.push({ ten: x.ten, kcal1: x.kcal, protein1: x.protein, chi_phi1: x.chi_phi || 0, he_so: 1, tay: true, sua: false });
       veSheetGhiMon();
     }
     function themMonTay() {
@@ -862,6 +918,7 @@ button.dang-gui { opacity: .55; cursor: progress; }
           r += '<div class="chips" style="margin:6px 0 0">' + [0.5, 1, 1.5, 2].map(function (x) {
             return '<button class="chip nho ' + (g.he_so === x && !g.sua ? 'chon' : '') + '" type="button" onclick="doiHeSo(' + i + ',' + x + ')">' + x + 'x</button>';
           }).join('') + '<input style="width:80px;flex:none" inputmode="decimal" placeholder="hệ số" onchange="doiHeSo(' + i + ',this.value)">'
+            + (g.gram1 ? '<input style="width:90px;flex:none" inputmode="decimal" placeholder="gram" title="1x = ' + g.gram1 + ' g" onchange="doiGram(' + i + ',this.value)">' : '')
             + '<button class="chip nho" type="button" onclick="batSuaSo(' + i + ')">Sửa số</button></div>';
         }
         if (g.sua) {
@@ -872,6 +929,13 @@ button.dang-gui { opacity: .55; cursor: progress; }
         return r + '</div>';
       }).join('');
       return html + '<div class="hang-nhan" style="margin:8px 0 12px"><b style="color:var(--ink)">Tổng</b><span>' + tk + ' kcal · ' + so1(tp) + 'g đạm · ' + tien(tc) + '</span></div>';
+    }
+    // Cân bếp: gõ số gram, app tự chia cho số gram của 1 khẩu phần chuẩn (đọc từ "~100g" trong khẩu phần).
+    function gramKhauPhan(kp) { var m = String(kp || '').match(/(\d+)\s*g\b/i); return m ? Number(m[1]) : 0; }
+    function doiGram(i, v) {
+      var g = docSoThapPhan(v);
+      if (!(g > 0) || !GIO[i].gram1) { hienLoi('Nhập số gram lớn hơn 0'); return; }
+      doiHeSo(i, String(Math.round(g / GIO[i].gram1 * 100) / 100));
     }
     function doiHeSo(i, v) {
       var x = docSoThapPhan(v);
@@ -1346,6 +1410,13 @@ button.dang-gui { opacity: .55; cursor: progress; }
         + '<button class="chip ' + (TAB3_MUC === 'mon' ? 'chon' : '') + '" type="button" onclick="chonMucTab3(\'mon\')">🍱 Danh mục món</button></div>';
     }
     function taiCan() { return goiApi({ lenh: 'can_nang_ds', gioi_han: 60 }, function (kq) { CAN_KQ = kq; veCan(); }); }
+    function apDungKcal(k) {
+      if (!confirm('Đổi mục tiêu ăn mỗi ngày thành ' + k + ' kcal (vùng xanh ' + (k - 100) + '–' + (k + 100) + ')?')) return;
+      goiApi({ lenh: 'an_sua_muc_tieu', kcal: k }, function (kq) {
+        hienThongBaoNgan(kq.thong_bao || 'Đã đổi mục tiêu');
+        taiTabHienTai();
+      });
+    }
     function veCan() {
       var kq = CAN_KQ; if (!kq) return;
       var kgCu = $('cn-so-kg') ? $('cn-so-kg').value : '', gcCu = $('cn-ghi-chu') ? $('cn-ghi-chu').value : '';
@@ -1359,8 +1430,13 @@ button.dang-gui { opacity: .55; cursor: progress; }
         + '<div class="sub">' + (kq.con_cach_muc_tieu_kg === null ? '' : kq.con_cach_muc_tieu_kg > 0 ? 'còn ' + kq.con_cach_muc_tieu_kg + ' kg tới ' + kq.muc_tieu_kg + ' kg' : 'Đã chạm mục tiêu!') + '</div></div>'
         + '<div class="kpi"><div class="nhan">TB trượt 4 tuần</div><div class="so">' + (kq.tb_4_tuan !== null ? kq.tb_4_tuan + ' kg' : '—') + '</div></div>'
         + '<div class="kpi"><div class="nhan">Tốc độ</div><div class="so">' + (gm !== null ? (gm >= 0 ? '−' + gm : '+' + Math.abs(gm)) + ' kg/tuần' : 'Cần ≥ 2 tuần') + '</div></div></div>';
+      if (kq.tdee) {
+        html += '<div class="card"><div class="sub" style="margin:0">Tiêu hao thật ước tính <b style="color:var(--ink)">' + kq.tdee.kcal + ' kcal/ngày</b> (ăn TB '
+          + kq.tdee.tb_an + ' kcal trong ' + kq.tdee.so_ngay + ' ngày ghi đủ, mục tiêu hiện ' + kq.kcal_hien_tai + ')</div></div>';
+      }
       if (kq.goi_y_kcal) {
-        html += '<div class="hop-canh"><b>Gợi ý điều chỉnh: ' + kq.goi_y_kcal.kcal_goi_y + ' kcal/ngày</b><br>' + h(kq.goi_y_kcal.ly_do) + '</div>';
+        html += '<div class="hop-canh"><b>Gợi ý điều chỉnh: ' + kq.goi_y_kcal.kcal_goi_y + ' kcal/ngày</b><br>' + h(kq.goi_y_kcal.ly_do)
+          + '<br><button class="nut-nho" style="margin-top:8px" type="button" onclick="apDungKcal(' + Number(kq.goi_y_kcal.kcal_goi_y) + ')">Áp dụng ' + kq.goi_y_kcal.kcal_goi_y + ' kcal</button></div>';
       }
       html += '<div class="card bieu-do">' + dungSvgCanNang(kq.ds, kq.muc_tieu_kg) + '</div>';
       if (kq.ds && kq.ds.length) {
@@ -1509,9 +1585,19 @@ button.dang-gui { opacity: .55; cursor: progress; }
       });
       try { history.replaceState({ tab: 'an', sheet: '' }, '', location.pathname); } catch (e) {}
       window.addEventListener('popstate', khiPopState);
+      // Điện thoại giữ app trong bộ nhớ: mở lại sau ≥1 phút thì về hôm nay (nếu đang xem ngày khác) và tải lại số.
+      var lucAn = 0;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { lucAn = Date.now(); return; }
+        if (!lucAn || Date.now() - lucAn < 60000 || !KHOA_API || document.querySelector('.sheet-nen:not(.hidden)')) return;
+        NGAY_DANG_XEM = '';
+        taiTabHienTai();
+      });
       if (!KHOA_API) { hienKhungKhoa(); return; }
       return taiTabAn();
     }
+    // Mở được app khi mạng yếu/mất mạng (xem sw.js: luôn lấy bản mới khi có mạng).
+    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
     khoiDong();
   </script>
 </body>
